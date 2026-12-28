@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mikey Surfs</title>
+<meta name="claude:search" content="Mikey Surfs is a surfing game you play in the browser. The rider's body moves with mechanics captured from surf footage, so pumps, drops, deep bottom turns, carves, laybacks, tail-high snaps, slob grabs and air reverses link into one flowing line. Some of the wave runs and some of it waits, so you pump through the quick parts and turn in the slow ones. You get a wave score out of ten on speed, power and flow, with bonus for linked major turns, and see your line drawn. Replay any wave from any angle, trim it and save your favorite clips. Watch mode surfs by itself; study mode steps through each move in slow motion, from any side, with notes. Looks like a backlit surf film. Also: surf simulator, surf style study.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Sedgwick+Ave+Display&display=swap">
+<style>
+/* A film frame: black bars hold the controls, the picture stays clear. One palette in both themes. */
+:root{color-scheme:dark;--bar:#0c0d0d;--ink:#f5f2ea;--soft:#b9b6ad;--line:#3a3b39;--hot:#ff5a2b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bar);color:var(--ink);font:16px/1.45 Archivo,"Helvetica Neue",Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,.brand{font-family:"Sedgwick Ave Display","Segoe Print","Bradley Hand",cursive;font-weight:400;line-height:1.02;margin:0}
+p{margin:0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.solid{background:var(--ink);color:#111;font-weight:700;padding:0 22px}
+.solid:hover{background:#fff}
+.edge{box-shadow:inset 0 0 0 1.5px var(--ink);font-weight:600;padding:0 18px}
+.edge:hover{background:rgba(245,242,234,.14)}
+header{display:flex;align-items:center;gap:4px;padding:4px max(16px,2.4vw)}
+.brand{font-size:27px;padding:0;margin-right:auto;white-space:nowrap}
+header [aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--hot)}
+#stage{position:relative;overflow:hidden;background:#4d4d2a}
+#c,#ink{position:absolute;inset:0;width:100%;height:100%;display:block}
+#c{touch-action:none;outline:0}
+#ink{pointer-events:none}
+#title{position:absolute;inset:auto 0 0 0;padding:90px max(16px,4.4vw) clamp(18px,4vh,44px);background:linear-gradient(to top,rgba(8,9,6,.78),rgba(8,9,6,.42) 55%,rgba(8,9,6,0));pointer-events:none}
+#title>*{pointer-events:auto;max-width:560px}
+#title h1{font-size:clamp(56px,10vw,128px);line-height:.92;margin-bottom:14px}
+#title p{font-size:17px;margin-bottom:18px;max-width:46ch}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#title .keys{margin:18px 0 0;color:var(--ink);font-size:15px}
+#sub{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:7px 18px 9px;border-radius:4px;background:rgba(12,13,13,.62);bottom:clamp(14px,4.5vh,40px);text-align:center;text-wrap:balance;font-size:clamp(20px,2.4vw,28px);font-weight:600;line-height:1.2;opacity:0;transition:opacity .25s;pointer-events:none}
+#sub.on{opacity:1}
+#sub small{display:block;font-size:16px;font-weight:500}
+#send{position:absolute;right:max(16px,3vw);bottom:clamp(18px,5vh,44px);width:104px;height:104px;border-radius:50%;background:var(--hot);color:#140600;font-weight:700;font-size:18px;line-height:1.05;padding:0;touch-action:none}
+#send:active,#send.on{background:#fff}
+#airb{position:absolute;right:max(24px,calc(3vw + 8px));bottom:calc(clamp(18px,5vh,44px) + 116px);width:88px;height:88px;border-radius:50%;background:var(--ink);color:#111;font-weight:700;font-size:18px;padding:0;touch-action:none}
+#airb:active,#airb.on{background:#fff}
+#slowb{position:absolute;right:max(30px,calc(3vw + 14px));bottom:calc(clamp(18px,5vh,44px) + 216px);width:76px;height:48px;border-radius:24px;background:rgba(12,13,13,.72);font-weight:600;padding:0;touch-action:none}
+#slowb:active,#slowb.on{background:var(--ink);color:#111}
+.sheet{position:absolute;inset:0 auto 0 0;width:min(560px,100%);background:rgba(12,13,13,.93);padding:clamp(18px,4vh,40px) max(16px,3.4vw);overflow:auto;display:flex;flex-direction:column;gap:18px}
+.sheet h2{font-size:38px}
+#card .score{font-size:clamp(88px,15vw,136px);font-weight:700;line-height:.86;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#best{margin-top:12px;font-size:17px}
+#three{display:grid;gap:9px}
+#three>div{display:grid;grid-template-columns:62px minmax(0,1fr) 40px;gap:14px;align-items:center;font-weight:600}
+#three b{text-align:right;font-variant-numeric:tabular-nums}
+.bar{display:block;height:8px;border-radius:4px;background:#30312f;overflow:hidden}
+.bar u{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
+.bar .f{background:var(--hot)}
+#word{font-size:17px;text-wrap:pretty}
+#card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+#card dt{color:var(--soft);font-size:14px;line-height:1.25}
+#card dd{margin:0;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+#line{width:100%;display:block}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0;margin-bottom:8px;font-weight:600}
+fieldset button{box-shadow:inset 0 0 0 1px var(--line)}
+fieldset button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--sw);margin-right:8px;vertical-align:-2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+fieldset button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);font-weight:600}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--hot);margin:0;flex:none}
+.help{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
+.help dt{font-weight:600}
+.help dd{margin:0;color:var(--soft)}
+footer{border-top:1px solid #1d1e1d}
+#wave{height:3px;background:var(--hot);width:100%;transform-origin:left}
+#ride{display:flex;align-items:center;gap:16px;padding:6px max(16px,2.4vw)}
+#link{flex:none;width:8.2em;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+#link small{display:block;color:var(--soft);font-size:14px;font-weight:400}
+#trace{flex:1;height:52px;display:block;width:100%}
+#spf{flex:none;display:grid;grid-template-columns:repeat(3,clamp(74px,8.6vw,124px));gap:14px;font-size:14px;line-height:1.2;color:var(--soft)}
+#spf .bar{margin-top:6px}
+/* the cutting room */
+#replay{padding:6px max(16px,2.4vw) 8px;display:grid;gap:8px}
+#moments{display:flex;flex:1 0 auto}
+#moments [aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--hot);font-weight:600}
+#tl{position:relative;height:74px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+#tlc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.grip{position:absolute;top:0;bottom:0;width:16px;background:var(--ink);cursor:ew-resize;display:grid;place-items:center}
+.grip::after{content:"";width:2px;height:22px;background:#111;border-radius:1px}
+.grip::before{content:"";position:absolute;inset:0 -14px}
+#tA{border-radius:5px 0 0 5px;margin-left:-16px}
+#tB{border-radius:0 5px 5px 0}
+#tP{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--hot);pointer-events:none}
+.grip:focus-visible,#tP:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.cut{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cut p{margin-right:auto;padding-left:8px;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#rGo{width:84px;flex:none}
+#rSave{min-width:112px}
+#clips{gap:14px}
+#clipList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#clipList li{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 14px;padding:8px;margin:0 -8px;border-radius:6px}
+#clipList li.on{background:#232422}
+#clipList .see{grid-row:1/3;padding:0;height:75px;border-radius:4px;overflow:hidden;background:#30312f}
+#clipList img{width:100%;height:100%;object-fit:cover;display:block}
+#clipList .what{align-self:end;line-height:1.25}
+#clipList .what b{display:block;font-size:18px;overflow-wrap:anywhere}
+#clipList .what span{color:var(--soft);font-size:14px}
+#clipList .do{display:flex;flex-wrap:wrap;margin-left:-10px}
+#clipList .do button{padding:0 10px;font-size:15px}
+#clipList input{width:100%;height:44px;padding:0 10px;border:0;border-radius:4px;background:#30312f;font-size:17px}
+#busy{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(12,13,13,.72);text-align:center;font-size:20px;font-weight:600;padding:20px}
+#busy .bar{width:min(320px,70vw)}
+#study{padding:10px max(16px,2.4vw) 8px;display:grid;gap:8px}
+.note{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+#cap{text-wrap:balance;font-size:clamp(17px,1.9vw,21px);line-height:1.32;font-weight:500;min-height:2.64em;display:flex;align-items:center;justify-content:center;text-align:center;max-width:62ch;margin:0 auto}
+.play{display:flex;align-items:center;gap:8px}
+#go{width:84px;flex:none}
+.scrub{position:relative;flex:1;height:44px}
+.scrub input{position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.scrub input::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#55564f}
+.scrub input::-moz-range-track{height:4px;border-radius:2px;background:#55564f}
+.scrub input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--ink);margin-top:-8px}
+.scrub input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--ink)}
+#ticks i{position:absolute;top:31px;width:5px;height:5px;border-radius:50%;background:#8b8b82;margin-left:-2.5px}
+#ticks i.on{background:var(--hot)}
+.seg{display:flex;flex:none}
+.seg button{padding:0 11px}
+#replay .seg button{min-width:44px}
+.seg [aria-pressed=true],#moves [aria-pressed=true],#trails[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--hot);font-weight:600}
+.pick{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:thin}
+.pick button{flex:none;white-space:nowrap;padding:0 12px}
+#moves{display:flex;flex:1 0 auto}
+#moves span{flex:none;align-self:center;padding:0 2px 0 14px;color:var(--soft);font-size:14px}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:18px;background:#4d4d2a}
+@media(max-width:640px){
+ .brand{font-size:25px}header{padding:2px 12px 2px 16px}header button:not(.brand){padding:0 9px}
+ body[data-mode=surf] header nav,body[data-mode=watch] header nav{display:none}
+ #title{background:linear-gradient(to top,rgba(8,9,6,.86),rgba(8,9,6,.55) 60%,rgba(8,9,6,0))}
+ .play{flex-wrap:wrap}.scrub{order:-1;flex:1 0 100%;height:38px}.scrub input{height:38px}#ticks i{top:28px}
+ .note button{padding:0 8px}#card dd{font-size:22px}#link{width:6.4em}
+ #ride{flex-wrap:wrap;gap:6px 14px}#spf{order:3;flex:1 0 100%;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:4px}#trace{height:44px}
+ #tl{height:66px}.cut{gap:4px 8px}.cut p{margin:0 4px 0 auto}#rViews{order:1;flex:1 0 100%}#rViews button{flex:1;padding:0 4px}#rDone,#rVideo{order:2}#rSave{order:3;flex:1}
+ #clipList li{grid-template-columns:112px minmax(0,1fr)}#clipList .see{height:63px}
+ body[data-touch] #sub{left:12px;transform:none;max-width:calc(100% - 144px);text-align:left}
+}
+@media(max-height:560px){#airb{right:calc(max(16px,3vw) + 116px);bottom:clamp(18px,5vh,44px)}#slowb{bottom:calc(clamp(18px,5vh,44px) + 116px)}}
+@media(max-width:360px){#title h1{font-size:52px}.brand{font-size:19px}header button:not(.brand){padding:0 6px}#title p{font-size:15px}#title .keys{font-size:14px;margin-top:12px}}
+@media(max-height:520px){#title{padding-top:20px}#title>*{max-width:640px}#title h1{font-size:60px}#title p{margin-bottom:10px;font-size:15px;max-width:none}#title .keys{margin-top:8px;font-size:14px}#trace{height:34px}#ride{flex-wrap:nowrap;padding-top:2px;padding-bottom:2px}#spf{order:0;flex:none;grid-template-columns:repeat(3,74px);padding:0}#replay{gap:0;padding-top:0;padding-bottom:0}#replay button{min-height:38px}#tl{height:42px}.grip::after{height:14px}.cut{flex-wrap:nowrap;gap:4px}.cut p{margin:0 auto 0 0;padding-left:6px;font-size:14px}#rViews{order:0;flex:none}#rViews button{flex:none;padding:0 7px}#replay .seg button{min-width:36px;padding:0 7px}#rGo{width:70px;padding:0}#rDone{padding:0 8px;order:0}#rVideo{padding:0 11px;order:0}#rSave{order:0;flex:none;min-width:92px;padding:0 10px}#study{gap:2px;padding-top:2px}#cap{text-wrap:balance;min-height:1.4em}}
+/* sunset title screen */
+#title{background:linear-gradient(to top,rgba(20,6,30,.92),rgba(120,30,60,.6) 45%,rgba(255,110,40,.22) 75%,rgba(255,170,60,0))}
+#title h1{background:linear-gradient(175deg,#fff3c4 20%,#ffb13d 50%,#ff5a2b 68%,#ff2e77 90%);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.06em .08em 0 0;filter:drop-shadow(0 4px 0 rgba(30,5,35,.55));margin-bottom:0}
+#title h1::after{content:"";display:block;width:min(100%,420px);height:16px;margin:2px 0 14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='16'%3E%3Cpath d='M0 10Q15-2 30 8T60 10' fill='none' stroke='%2329d3c2' stroke-width='4'/%3E%3C/svg%3E") repeat-x}
+#tSurf{background:linear-gradient(100deg,#ffb13d,#ff5a2b 55%,#ff2e77);color:#1b0500;min-height:54px;padding:0 30px;font-size:19px;border-radius:30px;box-shadow:0 6px 22px rgba(255,90,43,.45)}
+#tSurf:hover{filter:brightness(1.12)}
+#tWatch,#tStudy{border-radius:30px;align-self:center}
+#title .keys{display:flex;flex-wrap:wrap;gap:7px 16px;max-width:620px}
+.keys span{white-space:nowrap}
+.keys kbd{display:inline-block;min-width:26px;margin-right:4px;padding:1px 7px;border-radius:5px;background:rgba(12,13,13,.65);box-shadow:inset 0 0 0 1px #ffb13d,0 2px 0 #ffb13d;font:600 14px/1.5 Archivo,Arial,sans-serif;text-align:center}
+.keys em{flex:1 0 100%;font-style:normal;color:#8ff0e5;font-weight:600}
+#title #tbest{margin:10px 0 0;font-weight:700;color:#ffd27a}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+#title>*{animation:rise .7s ease-out both}
+#title>p{animation-delay:.12s}#title>.row{animation-delay:.24s}#title>.keys,#tbest{animation-delay:.36s}
+@media(max-height:520px){#title h1::after{height:10px;margin-bottom:6px;background-size:auto 10px}#tSurf{min-height:44px}#title .keys{gap:4px 10px;max-width:none}#title #tbest{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body data-mode="title">
+<header>
+  <button id="home" class="brand" aria-label="Mikey Surfs, back to the title">Mikey Surfs</button>
+  <nav aria-label="Mode"><button id="nSurf">Surf</button><button id="nWatch">Watch</button><button id="nStudy">Study</button><button id="nClips">Clips</button></nav>
+  <button id="menuB" aria-expanded="false" aria-controls="menu">Pause</button>
+</header>
+<main id="stage">
+  <canvas id="c" tabindex="0" aria-label="The wave. Steer with the arrow keys, or press and drag. Left pumps down the line and up to the high line: tap for one, hold to link them. Down drops from there to the bottom and up is the bottom turn. Off the top, tap down or right for a quick check turn, hold to carve further round, let go to come out. Space hits the lip and Shift goes above it. Some of the wave runs and some of it waits: pump through the quick parts and turn in the slow ones."></canvas>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <p id="sub" role="status"></p>
+  <button id="slowb" hidden>Slow</button>
+  <button id="airb" hidden>Air</button>
+  <button id="send" hidden>Hit it</button>
+  <section id="title">
+    <h1>Mikey Surfs</h1>
+    <p>Pick your line, link your turns and ride the wave as far as it’ll take you.</p>
+    <div class="row"><button id="tSurf" class="solid">Surf a wave</button><button id="tWatch" class="edge">Watch</button><button id="tStudy" class="edge">Study the moves</button></div>
+    <div class="keys" id="keys"></div>
+    <p id="tbest" hidden></p>
+  </section>
+  <section id="card" class="sheet" hidden aria-labelledby="cardH">
+    <h2 id="cardH">Your wave</h2>
+    <div><p class="score" id="pts">0.00</p><p id="best"></p></div>
+    <div id="three"><div><span>Speed</span><i class="bar"><u id="cS"></u></i><b id="nS">0</b></div><div><span>Power</span><i class="bar"><u id="cP"></u></i><b id="nP">0</b></div><div><span>Flow</span><i class="bar"><u id="cF" class="f"></u></i><b id="nF">0</b></div></div>
+    <p id="word"></p>
+    <dl><div><dt>Longest link</dt><dd id="sLink">0</dd></div><div><dt>Major turns</dt><dd id="sTurns">0</dd></div><div><dt>Fast sections made</dt><dd id="sSec">0</dd></div></dl>
+    <div class="row"><button id="again" class="solid">Next wave</button><button id="cReplay" class="edge">Watch the replay</button><button id="cStudy" class="edge">Study the moves</button></div>
+    <div><canvas id="line" role="img" aria-label="Your line, drawn from right to left the way you surfed it"></canvas></div>
+  </section>
+  <section id="menu" class="sheet" hidden aria-labelledby="menuH">
+    <h2 id="menuH">Paused</h2>
+    <div class="row"><button id="resume" class="solid">Resume</button><button id="mReplay" class="edge">Replay</button><button id="fresh" class="edge">New wave</button></div>
+    <fieldset id="looks"><legend>Film look</legend></fieldset>
+    <div>
+      <label class="sw"><input type="checkbox" id="oSlow">Slow motion on hits, airs and big turns</label>
+      <label class="sw"><input type="checkbox" id="oSnd">Sound</label>
+    </div>
+    <dl class="help">
+      <dt>The score</dt><dd>Out of ten, on speed, power and flow. Speed is how fast he goes into a turn and how much of it he brings out. Power is how deep he came from and how hard he hits. Flow is the orange bar: a good turn fills it, standing there drains it, and so does a turn that is slow or soft.</dd>
+      <dt>Links</dt><dd>Major turns link for as long as there is flow left, and each one in a link is worth more than the last. Pumping through a fast part, a drop and a bottom turn cost no flow. A check turn keeps a link alive but does not add to it.</dd>
+      <dt>Replay</dt><dd>When the wave is over, or from here. Pick a moment, drag its two ends to trim it, drag the picture to look from anywhere, and save it to Clips.</dd>
+      <dt>The wave</dt><dd>It is never one speed. When the wall ahead stands up and its lip feathers, that part is about to run: hold left and pump to stay ahead of it. After that it backs off, the shoulder goes soft and the curl waits. That is where the big turns go.</dd>
+      <dt>A section</dt><dd>As it stands up his head turns to it. Pump through it, or let go of left: he stops pumping and lets the board run at it, eyes on the part that is throwing. Tap down, tap up, then Space or Shift when he gets there. It comes down on him, he rides out of it, and the wave waits for the next one.</dd>
+      <dt>Caught</dt><dd>Stand still in a fast part, or turn in the middle of one, and the foam gets him. The link is gone and so is the speed. Pump or turn out of it within a few seconds or the wave leaves without you.</dd>
+      <dt>Left</dt><dd>Pump down the line. Tap for one, hold to link them. The longer you hold, the higher the line he works, up to the lip. Any other arrow takes over from it straight away.</dd>
+      <dt>Down, up on the face</dt><dd>The drop. Over the edge, all the way to the bottom, and every metre of it comes back as speed. Hold it and he stays down there, loaded. Left out of a drop pumps him straight back up to the high line.</dd>
+      <dt>Up</dt><dd>Bottom turn. From the bottom of a drop it is the deep one, laid right over. From half way up it is flatter and quicker. Hold it to the lip and he turns off the top by himself.</dd>
+      <dt>Down or right, off the top</dt><dd>Tap for a quick check turn. Hold and he keeps laying it over. Down stops when the board points at the beach. Right takes it on round until it points back up the line, and he comes home before the foam.</dd>
+      <dt>Right in a drop</dt><dd>He takes the bottom turn himself and brings the big one round off the top.</dd>
+      <dt>Let go</dt><dd>He comes out of the turn from wherever he has got to.</dd>
+      <dt>Early or late</dt><dd>Press low on the face and he turns there. Wait and he takes it to the lip.</dd>
+      <dt>Space</dt><dd>Hit the lip. Press as he gets there, or early and he waits for it. He goes by how deep the bottom turn went, how fast he arrives, how steep the wall is and how close the curl is.</dd>
+      <dt>Deep, fast, steep</dt><dd>Power carve, arm-up carve, quick snap, tail-high snap, vertical snap, lip ride, pocket snap, tail drift and drop, layback reverse. With everything behind it, a tail throw 360.</dd>
+      <dt>Space at a section</dt><dd>A section hit: straight up, board over his head, down backwards and out through the foam. Or a tail blow, a full layback, a tail throw.</dd>
+      <dt>Fast on a flatter line</dt><dd>Laid-out carve, layback wrap, hand-to-rail carve.</dd>
+      <dt>Slow</dt><dd>A check turn.</dd>
+      <dt>Space + right</dt><dd>Leans him back at the foam: layback reverse, tail blow, full layback.</dd>
+      <dt>Space + left</dt><dd>Over the top of the section: floater. In the middle of a pump he goes straight up for it.</dd>
+      <dt>Space on the open face</dt><dd>With nothing held and no turn under way, he throws a 360 slide.</dd>
+      <dt>Shift</dt><dd>Go above the lip. Straight up off a deep turn is an air reverse, with or without the slob grab. More speed, more height. At a section it is a straight air or a big air reverse, both with a grab, and he lands in the foam and rides out of it. With no speed he stays on the wave.</dd>
+      <dt>Keys</dt><dd>Arrows or WASD, Space to hit the lip, Shift for airs, Z for slow motion, L for the film look, M for sound, P to pause. In a replay: Space to play, arrows to step, I and O to set the start and the end, S to save.</dd>
+      <dt>Touch</dt><dd>Drag anywhere to steer. A flick is a tap, a drag is a hold, and lifting lets go.</dd>
+    </dl>
+  </section>
+  <section id="clips" class="sheet" hidden aria-labelledby="clipsH">
+    <h2 id="clipsH">Your clips</h2>
+    <p id="clipsNote"></p>
+    <ul id="clipList"></ul>
+    <div class="row"><button id="clipsSurf" class="edge">Surf a wave</button></div>
+  </section>
+  <div id="busy" hidden><p id="busyT" role="status"></p><i class="bar"><u id="busyB" class="f"></u></i><button id="busyX" class="edge">Cancel</button></div>
+  <div id="msg">Loading the moves</div>
+</main>
+<footer>
+  <div id="ridebar" hidden>
+    <div id="wave"></div>
+    <div id="ride"><p id="link"></p><div id="spf" aria-hidden="true"><div>Speed<i class="bar"><u id="mS"></u></i></div><div>Power<i class="bar"><u id="mP"></u></i></div><div>Flow<i class="bar"><u id="mF" class="f"></u></i></div></div><canvas id="trace" aria-hidden="true"></canvas></div>
+  </div>
+  <div id="study" hidden>
+    <div class="note"><button id="prev">Back</button><p id="cap" role="status"></p><button id="next" class="solid">Next</button></div>
+    <div class="play"><button id="go" class="edge">Play</button><div class="scrub"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Moment in the move"><div id="ticks" aria-hidden="true"></div></div>
+      <div class="seg" id="speeds" role="group" aria-label="Speed"><button data-v="1">1×</button><button data-v=".5">½×</button><button data-v=".25">¼×</button><button data-v=".1">⅒×</button></div></div>
+    <div class="pick"><div id="moves" role="group" aria-label="Move"></div><button id="trails">Trails</button><button id="view">Reset view</button></div>
+  </div>
+  <div id="replay" hidden>
+    <div class="pick"><div id="moments" role="group" aria-label="Moment"></div></div>
+    <div id="tl" role="group" aria-label="Trim"><canvas id="tlc" aria-hidden="true"></canvas><div id="tP" role="slider" tabindex="0" aria-label="Moment"></div><div id="tA" class="grip" role="slider" tabindex="0" aria-label="Clip starts at"></div><div id="tB" class="grip" role="slider" tabindex="0" aria-label="Clip ends at"></div></div>
+    <div class="cut"><button id="rGo" class="edge">Pause</button><div class="seg" id="rSpeeds" role="group" aria-label="Speed"><button data-v="1">1×</button><button data-v=".5">½×</button><button data-v=".25">¼×</button></div>
+      <div class="seg" id="rViews" role="group" aria-label="Seen from"><button data-v="beach">Beach</button><button data-v="close">Close</button><button data-v="front">Front</button><button data-v="above">Above</button></div>
+      <p id="rT"></p><button id="rVideo" class="edge" hidden>Video</button><button id="rDone">Done</button><button id="rSave" class="solid">Save clip</button></div>
+  </div>
+</footer>
+<script src="js/math.js"></script>
+<script src="js/wave.js"></script>
+<script src="js/rig.js"></script>
+<script src="js/body.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/water.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/main.js"></script>
+<script src="js/score.js"></script>
+<script src="js/replay.js"></script>
+<script src="js/study.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/video.js"></script>
+<script src="js/cut.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
